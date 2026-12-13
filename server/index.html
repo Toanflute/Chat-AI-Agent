@@ -1,0 +1,47 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Gộp Chat</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light dark;--soft:light-dark(#f0f2f5,#242526)}
+body{margin:0 auto;max-width:480px;padding:8px 12px 80px;font:16px system-ui,sans-serif}
+button,input,textarea,select{font:inherit;border:0;border-radius:18px;background:var(--soft);color:inherit;padding:10px 12px}
+input,textarea,select{width:100%;box-sizing:border-box;margin:4px 0}.p{background:#0866ff;color:#fff}
+.item{padding:12px 0;cursor:pointer}.item small{display:block;opacity:.6}
+.b{width:fit-content;max-width:80%;padding:9px 13px;border-radius:18px;background:var(--soft);margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere}.me{margin-left:auto;background:#0866ff;color:#fff}
+footer{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:10px;background:Canvas}footer input{margin:0}
+</style></head><body>
+<section id="list"><h2>Đoạn chat <button onclick="openSet()">⚙️</button></h2><div id="convs"></div></section>
+<section id="chat" hidden><p><button onclick="show('list')">‹ Quay lại</button> <label><input type="checkbox" id="auto" style="width:auto" onchange="api('auto',{c:cur,on:this.checked})"> AI tự trả lời</label></p><div id="msgs"></div>
+<footer><button onclick="suggest()">✨</button><input id="text" placeholder="Aa"><button class="p" onclick="send()">Gửi</button></footer></section>
+<section id="set" hidden><button onclick="show('list')">‹ Quay lại</button>
+<h3>AI</h3><input id="key" type="password" placeholder="API key (để trống nếu giữ nguyên)">
+<button onclick="saveCfg().then(loadModels)">Lưu key và tải model</button><select id="model"></select>
+<textarea id="prompt" placeholder="Cách AI trả lời"></textarea><button class="p" onclick="saveCfg()">Lưu cài đặt</button>
+<h3>Kho tri thức</h3><textarea id="kbt" placeholder="Giá, giờ mở cửa, chính sách giao hàng…"></textarea><button class="p" onclick="addKb()">Thêm</button><div id="kb"></div></section>
+<script>
+const $=i=>document.getElementById(i);
+let token=localStorage.getItem('t')||prompt('Mật khẩu (APP_TOKEN)')||'',cur=null,view='list',convs=[],seen='';
+localStorage.setItem('t',token);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+async function call(path,body){
+ const r=await fetch('/api/'+path,{method:body?'POST':'GET',headers:{'x-token':token,'content-type':'application/json'},body:body&&JSON.stringify(body)});
+ if(r.status==401){localStorage.removeItem('t');location.reload()}
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(d.detail||'Lỗi máy chủ');
+ return d}
+const api=(p,b)=>call(p,b).catch(e=>{alert(e.message);throw e});
+function show(v){view=v;seen='';for(const s of['list','chat','set'])$(s).hidden=s!=v;refresh()}
+async function refresh(){
+ if(view=='list'){convs=await call('convs');$('convs').innerHTML=convs.map((c,i)=>`<div class="item" onclick="openChat(${i})"><b>${esc(c.name)}</b><small>${c.id.startsWith('tg')?'Telegram':'Fanpage'}: ${esc(c.last)}</small></div>`).join('')||'Chưa có tin nhắn. Hãy nhắn thử vào bot Telegram.'}
+ if(view=='chat'){const m=await call('msgs?c='+encodeURIComponent(cur)),h=m.map(([me,t])=>`<div class="b ${me?'me':''}">${esc(t)}</div>`).join('');
+  if(h!=seen){seen=$('msgs').innerHTML=h;scrollTo(0,1e6)}}}
+function openChat(i){cur=convs[i].id;$('auto').checked=!!convs[i].auto;$('text').value='';$('msgs').innerHTML='';show('chat')}
+async function send(){const t=$('text').value.trim();if(!t)return;await api('send',{c:cur,text:t});$('text').value='';refresh()}
+async function suggest(){$('text').value=(await api('suggest',{c:cur})).text}
+async function openSet(){show('set');const s=await api('settings');$('prompt').value=s.prompt;$('model').innerHTML=s.model?`<option>${esc(s.model)}</option>`:'';drawKb(s.kb)}
+function drawKb(k){$('kb').innerHTML=k.map(([id,t])=>`<p>${esc(t)} <button onclick="delKb(${id})">Xóa</button></p>`).join('')}
+async function saveCfg(){await api('cfg',{key:$('key').value,model:$('model').value,prompt:$('prompt').value});$('key').value=''}
+async function loadModels(){const m=await api('models'),old=$('model').value;$('model').innerHTML=m.map(x=>`<option>${esc(x)}</option>`).join('');if(m.includes(old))$('model').value=old}
+async function addKb(){if(!$('kbt').value.trim())return;await api('kb',{text:$('kbt').value.trim()});$('kbt').value='';drawKb((await api('settings')).kb)}
+async function delKb(id){await api('kbdel',{id});drawKb((await api('settings')).kb)}
+setInterval(()=>refresh().catch(()=>{}),4000);refresh();
+</script></body></html>
