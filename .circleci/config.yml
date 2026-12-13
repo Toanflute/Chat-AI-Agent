@@ -1,0 +1,51 @@
+version: 2.1
+
+prepare: &prepare
+  name: Tạo dự án
+  command: |
+    export CI=1
+    npx --yes create-expo-app@latest app --template blank
+    cp App.js app/App.js
+    cd app
+    npx expo install expo-secure-store react-native-safe-area-context
+    node -e 'const fs=require("fs"),j=JSON.parse(fs.readFileSync("app.json"));j.expo.name="gopchat";j.expo.android={...j.expo.android,package:"com.gopchat.app"};j.expo.ios={...j.expo.ios,bundleIdentifier:"com.gopchat.app"};fs.writeFileSync("app.json",JSON.stringify(j))'
+
+jobs:
+  android:
+    machine:
+      image: android:default
+    resource_class: large
+    steps:
+      - checkout
+      - run: *prepare
+      - run:
+          no_output_timeout: 30m
+          command: |
+            cd app && CI=1 npx expo prebuild -p android
+            cd android && ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../../GopChat.apk
+      - store_artifacts:
+          path: GopChat.apk
+  ios:
+    macos:
+      xcode: 26.4.1
+    resource_class: m4pro.medium
+    steps:
+      - checkout
+      - run: *prepare
+      - run:
+          no_output_timeout: 30m
+          command: |
+            cd app && CI=1 npx expo prebuild -p ios
+            cd ios
+            S=$(basename *.xcworkspace .xcworkspace)
+            xcodebuild -workspace $S.xcworkspace -scheme $S -configuration Release -sdk iphoneos -derivedDataPath out CODE_SIGNING_ALLOWED=NO
+            mkdir Payload
+            cp -R out/Build/Products/Release-iphoneos/*.app Payload/
+            zip -qr ../../GopChat.ipa Payload
+      - store_artifacts:
+          path: GopChat.ipa
+
+workflows:
+  build:
+    jobs: [android, ios]
