@@ -1,0 +1,34 @@
+# ==========================================================
+# Caddy – HTTPS tự động cho Gopchat.ap.vn
+# Đặt file này cạnh docker-compose.yml và bỏ comment service caddy.
+# ==========================================================
+{$GOPCHAT_DOMAIN:gopchat.ap.vn} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Chặn truy cập trực tiếp vào file nhạy cảm nếu có
+	@blocked {
+		path /.env /.git/* /data/* /backups/*
+	}
+	respond @blocked 404
+
+	reverse_proxy app:8080 {
+		header_up X-Real-IP {remote_host}
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	log {
+		output file /data/access.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+	}
+}

@@ -1,0 +1,13 @@
+# Danh mục tài liệu
+- README.md: mục tiêu, cách dùng, quyết định sản phẩm.
+- docs/01_PRODUCT_REQUIREMENTS.md: SRS và chức năng.
+- docs/02_ARCHITECTURE.md: kiến trúc và hạ tầng.
+- docs/03_DATA_MODEL.md: mô hình dữ liệu.
+- docs/04_AI_AGENT_DESIGN.md: AI Master/Agents.
+- docs/05_CHANNELS_AND_OAUTH.md: kết nối kênh và OAuth.
+- docs/06_UI_UX.md: UI điện thoại và desktop.
+- docs/07_SECURITY_PRIVACY.md: bảo mật và quyền riêng tư.
+- docs/08_DEPLOYMENT_AND_OPERATIONS.md: self-hosted NAS/PC.
+- docs/09_ROADMAP_AND_ACCEPTANCE.md: lộ trình và nghiệm thu.
+- prompts/CLAUDE_PROJECT_BRIEF.md: prompt khởi động cho Claude.
+- assets/*.png: sơ đồ kiến trúc, luồng chat và đội ngũ Agent.

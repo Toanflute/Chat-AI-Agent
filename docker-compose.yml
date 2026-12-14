@@ -1,0 +1,71 @@
+# ==========================================================
+# GopChat – chạy 24/7 trên PC/NAS bằng Docker Compose
+#   1) cp .env.example .env  → sửa mật khẩu/khóa
+#   2) docker compose up -d
+#   3) mở http://<IP-máy>:8080
+# ==========================================================
+services:
+  app:
+    build: .
+    image: gopchat:1.0.0
+    container_name: gopchat-app
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 8080
+      HOST: 0.0.0.0
+      DB_PATH: /app/data/gopchat.db
+    volumes:
+      - ./data:/app/data
+      - ./backups:/app/backups
+    ports:
+      # Chỉ mở ra LAN. Khi dùng Caddy phía trước, có thể đổi thành "127.0.0.1:8080:8080"
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/api/system/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Reverse proxy + HTTPS tự động (Let's Encrypt) cho tên miền Gopchat.ap.vn
+  # Bỏ comment khối này khi đã trỏ DNS về máy chủ và mở cổng 80/443.
+  # caddy:
+  #   image: caddy:2-alpine
+  #   container_name: gopchat-caddy
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - app
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./Caddyfile:/etc/caddy/Caddyfile:ro
+  #     - ./data/caddy:/data
+  #     - ./data/caddy-config:/config
+
+  # Sao lưu tự động mỗi ngày lúc 02:00 (giữ 30 bản gần nhất)
+  backup:
+    image: alpine:3.20
+    container_name: gopchat-backup
+    restart: unless-stopped
+    depends_on:
+      - app
+    volumes:
+      - ./data:/data:ro
+      - ./backups:/backups
+    command: >
+      sh -c "apk add --no-cache sqlite >/dev/null 2>&1 &&
+      while true; do
+        ts=$$(date +%Y%m%d-%H%M%S);
+        sqlite3 /data/gopchat.db '.backup /backups/gopchat-'$$ts'.db' 2>/dev/null || cp /data/gopchat.db /backups/gopchat-$$ts.db;
+        find /backups -name 'gopchat-*.db' -mtime +30 -delete;
+        sleep 86400;
+      done"

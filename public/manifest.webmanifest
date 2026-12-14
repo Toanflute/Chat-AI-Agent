@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "GopChat – Điều hành tuyển dụng đa kênh",
+  "short_name": "GopChat",
+  "description": "Hộp thư đa kênh, quản lý ứng viên, dự án tuyển dụng và AI Agent cho doanh nghiệp.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f4f5fb",
+  "theme_color": "#5b5bf5",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Hộp thư", "short_name": "Hộp thư", "url": "/#/inbox", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Ứng viên", "short_name": "Ứng viên", "url": "/#/candidates", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "AI Command Center", "short_name": "AI", "url": "/#/ai", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}
